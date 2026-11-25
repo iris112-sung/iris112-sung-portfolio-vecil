@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Github, X, Menu, Search, ArrowLeft, UserRound, FolderCode, BookOpen, Mail, Linkedin } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, X, Menu, Search, ArrowLeft } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import IntroExperience from './components/IntroExperience';
+import EditorialHome from './components/EditorialHome';
 import LoadingScreen from './components/LoadingScreen';
-import ProjectGallery from './components/ProjectGallery';
 import ProjectCaseStudy from './components/ProjectCaseStudy';
-import ScrollHeader from './components/ScrollHeader';
-import RubberSegment from './components/react-bits/RubberSegment/RubberSegment';
 import reviews from './reviews.json';
 import { projects } from './projects';
+
+const introKey = 'portfolio-editorial-intro';
+
+function shouldPlayIntro() {
+  if (!['', '#/'].includes(location.hash) || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try { return !sessionStorage.getItem(introKey); } catch { return true; }
+}
 
 function scrollToSection(hash, behavior) {
   const target = document.getElementById(hash.slice(1));
@@ -27,23 +31,40 @@ function scrollToSection(hash, behavior) {
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem('portfolio-language') === 'en' ? 'en' : 'ko'; } catch { return 'ko'; } });
   const [route, setRoute] = useState(location.hash);
-  const [activeSection, setActiveSection] = useState('#about');
+  const [activeSection, setActiveSection] = useState('');
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState('');
-  const [sceneReady, setSceneReady] = useState(false);
+  const [intro, setIntro] = useState(shouldPlayIntro);
+  const [introFinished, setIntroFinished] = useState(!intro);
   const [fontsReady, setFontsReady] = useState(false);
   const positionedView = useRef(null);
   const scrollTarget = useRef(null);
-  const onSceneReady = useCallback(() => setSceneReady(true), []);
   const reduced = useReducedMotion();
   const ko = lang === 'ko';
   const navItems = [
-    { value: '#about', label: ko ? '소개' : 'About', icon: <UserRound size={15} /> },
-    { value: '#projects', label: ko ? '프로젝트' : 'Projects', icon: <FolderCode size={15} /> },
-    { value: '#/reviews', label: ko ? '논문 기록' : 'Reading', icon: <BookOpen size={15} /> },
-    { value: '#contact', label: ko ? '연락' : 'Contact', icon: <Mail size={15} /> }
+    { value: '#projects', label: ko ? '프로젝트' : 'Work' },
+    { value: '#about', label: ko ? '소개' : 'About' },
+    { value: '#/reviews', label: ko ? '논문 기록' : 'Notes' },
+    { value: '#contact', label: ko ? '연락' : 'Contact' }
   ];
   useEffect(() => { const listener = () => { setRoute(location.hash); setMenu(false); }; window.addEventListener('hashchange', listener); return () => window.removeEventListener('hashchange', listener); }, []);
+  useEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+
+    // History entries describe a destination, even if the user scrolled away from it later.
+    const restoreSection = () => {
+      scrollTarget.current = null;
+      const hash = location.hash;
+      if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
+      else if (!hash.startsWith('#/')) scrollToSection(hash, 'instant');
+    };
+    window.addEventListener('popstate', restoreSection);
+    return () => {
+      window.removeEventListener('popstate', restoreSection);
+      history.scrollRestoration = restoration;
+    };
+  }, []);
   useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('portfolio-language', lang); } catch {} }, [lang]);
   const article = route.startsWith('#/reviews/') ? reviews.find(r => r.slug === route.split('/')[2]) : null;
   const isBlog = route.startsWith('#/reviews');
@@ -53,7 +74,7 @@ export default function App() {
     setMenu(false);
     const inPage = !isBlog && !isProjectPage && !value.startsWith('#/');
     scrollTarget.current = inPage && !reduced ? { value, expires: performance.now() + 2000 } : null;
-    if (!value.startsWith('#/')) setActiveSection(value);
+    if (inPage) setActiveSection(value);
     const unchanged = location.hash === value;
     if (!unchanged) {
       history.pushState(null, '', value);
@@ -63,31 +84,51 @@ export default function App() {
     if (inPage) scrollToSection(value, behavior);
     else if (unchanged) window.scrollTo({ top: 0, behavior });
   };
+  const follow = event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(event.currentTarget.hash);
+  };
   useEffect(() => {
     document.documentElement.classList.toggle('is-project-page', isProjectPage);
     return () => document.documentElement.classList.remove('is-project-page');
   }, [isProjectPage]);
   const selectedNav = isBlog ? '#/reviews' : activeSection;
-  const ready = fontsReady && (sceneReady || isBlog || isProjectPage);
+  const ready = !isProjectPage || fontsReady;
   useEffect(() => {
     let active = true;
     document.fonts.ready.then(() => { if (active) setFontsReady(true); });
-    const timeout = setTimeout(() => { if (active) { setFontsReady(true); setSceneReady(true); } }, 8000);
+    const timeout = setTimeout(() => { if (active) setFontsReady(true); }, 1500);
     return () => { active = false; clearTimeout(timeout); };
   }, []);
   useEffect(() => {
-    if (ready) return;
+    if (!intro) return;
+    if (route && route !== '#/') {
+      setIntro(false);
+      setIntroFinished(true);
+      return;
+    }
+    const timer = setTimeout(() => {
+      try { sessionStorage.setItem(introKey, '1'); } catch {}
+      setIntro(false);
+    }, reduced ? 0 : 880);
+    return () => clearTimeout(timer);
+  }, [intro, reduced, route]);
+  useEffect(() => {
+    if (ready && introFinished) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
-  }, [ready]);
+  }, [ready, introFinished]);
   useEffect(() => {
-    document.title = caseProject ? `${caseProject.name} · Yunseong Bae` : article ? `${article.title} · Study Archive` : 'Yunseong Bae · AI Engineer';
+    if (caseProject) document.title = `${caseProject.name} · Yunseong Bae`;
+    else if (article) document.title = `${article.title} · Reading Notes`;
+    else document.title = isBlog ? 'Reading Notes · Yunseong Bae' : 'Yunseong Bae · AI Engineer';
     if (!ready) return;
     const view = isProjectPage ? 'project' : isBlog ? 'archive' : 'portfolio';
     const samePortfolio = view === 'portfolio' && positionedView.current === 'portfolio';
     // In-page navigation already owns its scroll; do not interrupt it here.
-    if (samePortfolio && route !== '#/') return;
+    if (samePortfolio && route !== '#/' && route !== '') return;
     const frame = requestAnimationFrame(() => {
       positionedView.current = view;
       if (isProjectPage) {
@@ -102,14 +143,14 @@ export default function App() {
   }, [route, article, isBlog, isProjectPage, caseProject, ready, reduced]);
   useEffect(() => {
     if (!ready || isBlog || isProjectPage) return;
-    const sections = [['about', '#about'], ['projects', '#projects'], ['reading', '#/reviews'], ['contact', '#contact']]
+    const sections = [['projects', '#projects'], ['about', '#about'], ['reading', '#/reviews'], ['contact', '#contact']]
       .map(([id, value]) => ({ element: document.getElementById(id), value }))
       .filter(section => section.element);
     let frame = 0;
     const update = () => {
       frame = 0;
       const marker = Math.min(innerHeight * 0.35, 320);
-      let active = '#about';
+      let active = '';
       for (const section of sections) {
         if (section.element.getBoundingClientRect().top <= marker) active = section.value;
       }
@@ -144,61 +185,101 @@ export default function App() {
       for (const type of ['wheel', 'touchstart', 'pointerdown']) window.removeEventListener(type, interrupt);
     };
   }, [ready, isBlog, isProjectPage]);
-  const visibleReviews = reviews.filter(r => (r.title + r.body).toLowerCase().includes(query.toLowerCase()));
-  const reviewLink = (r, i) => <a className="review-row" href={`#/reviews/${r.slug}`} key={r.slug}><span className="review-number">{String(i + 1).padStart(2,'0')}</span><div><div className="review-meta">{r.date} <span>{r.draft ? (ko ? '작성 중' : 'In progress') : 'REVIEW'}</span></div><h3>{r.title}</h3></div><ArrowUpRight /></a>;
-  if (isProjectPage) return <><LoadingScreen ready={ready} lang={lang}/><ProjectCaseStudy key={caseProject?.slug || 'not-found'} project={caseProject} projects={projects} lang={lang} setLang={setLang} ready={ready}/></>;
+  const visibleReviews = reviews.filter(review => (review.title + review.body).toLowerCase().includes(query.trim().toLowerCase()));
+  const reviewLink = review => (
+    <a className="review-row" href={`#/reviews/${review.slug}`} key={review.slug} onClick={follow}>
+      <time className="review-meta" dateTime={review.date}>{review.date}</time>
+      <div>
+        <h3>{review.title}</h3>
+        {review.draft && <span className="folio-note-status">{ko ? '작성 중' : 'In progress'}</span>}
+      </div>
+      <ArrowUpRight size={20} aria-hidden="true" />
+    </a>
+  );
+
+  if (isProjectPage) {
+    return <>
+      <LoadingScreen ready={ready} lang={lang} />
+      <ProjectCaseStudy key={caseProject?.slug || 'not-found'} project={caseProject} projects={projects} lang={lang} setLang={setLang} ready={ready} />
+    </>;
+  }
+
   return <>
-    <LoadingScreen ready={ready} lang={lang}/>
-    <div className="app-shell" inert={!ready} aria-busy={!ready}>
-    <a className="skip" href="#main">{ko ? '본문으로 이동' : 'Skip to content'}</a>
-    <ScrollHeader alwaysVisible={isBlog}>
-      <a className="wordmark" href="#/">Yunseong Bae<span> / AI ENGINEER</span></a>
-      <nav aria-label={ko ? '주요 탐색' : 'Main navigation'} className={menu ? 'open' : ''}>
-        <RubberSegment
-          items={navItems}
-          value={selectedNav}
-          onChange={navigate}
-          aria-label={ko ? '페이지 이동' : 'Page navigation'}
-          trackColor="#ffffff18"
-          thumbColor="#694b82c7"
-          textColor="#5e526b"
-          activeTextColor="#ffffff"
-          size="lg"
-          equalSlots={false}
-          radius={14}
-          inset={3}
-        />
-      </nav>
-      <div className="header-actions"><div className="languages">{['ko','en'].map(l => <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}>{l === 'ko' ? 'KR' : 'EN'}</button>)}</div><button className="icon-button mobile-menu" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button></div>
-    </ScrollHeader>
-    <motion.main id="main" key={isBlog ? 'archive' : 'portfolio'} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.2 }}>
-    {isBlog ? <div className="archive container">
-      <a className="back" href={article ? '#/reviews' : '#/'}><ArrowLeft size={16}/>{article ? 'Study Archive' : 'Portfolio'}</a>
-      {article ? <><div className="article-heading"><p className="eyebrow">PAPER NOTES / {article.date}</p><h1>{article.title}</h1>{article.draft && <p className="draft-notice">{ko ? '작성 중인 학습 노트입니다. 현재까지 작성한 내용을 기록합니다.' : 'A work-in-progress reading note, preserved as written.'}</p>}</div><article className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={{img: ({src,alt}) => <img src={src?.startsWith('/assets/') ? `.${src}` : src} alt={alt || article.title} loading="lazy" />}}>{article.body}</Markdown></article></> : <><p className="eyebrow">READ. QUESTION. UNDERSTAND.</p><h1>Study Archive<span className="blue">.</span></h1><p className="lead">{ko ? '논문을 읽고, 구조를 이해하고, 나의 언어로 남기는 기록.' : 'Reading papers. Understanding systems. Thinking in my own words.'}</p><label className="search"><Search size={19}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder={ko ? '제목이나 내용으로 검색' : 'Search titles or notes'} aria-label={ko ? '논문 검색' : 'Search papers'}/></label><p className="result-count">{visibleReviews.length} NOTES</p><div>{visibleReviews.map(reviewLink)}</div>{!visibleReviews.length && <p>{ko ? '검색 결과가 없습니다.' : 'No matching notes.'}</p>}</>}
-    </div> : <>
-      <IntroExperience lang={lang} reduced={!!reduced} onReady={onSceneReady}/>
-      <motion.section id="about" className="section main-entry" initial={reduced ? false : {opacity:0,y:40}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.15}} transition={{duration:0.7}}>
-        <div className="container">
-          <div className="section-label"><span>01 / ABOUT</span><span>LEARNING IN PUBLIC</span></div>
-          <div className="about-grid">
-            <div className="about-identity">
-              <h2>{ko ? '배윤성' : 'Yunseong Bae'}</h2>
-              <p className="main-role">AI ENGINEER</p>
-              <div className="main-links"><a href="#projects">{ko ? '프로젝트' : 'Projects'}<ArrowUpRight size={17}/></a><a href="https://github.com/iris112-sung" target="_blank" rel="noopener noreferrer"><Github size={17}/>GitHub<ArrowUpRight size={17}/></a></div>
+    <AnimatePresence onExitComplete={() => setIntroFinished(true)}>
+      {intro && <motion.div className="folio-loader" role="status" aria-label={ko ? '포트폴리오 로딩' : 'Loading portfolio'}
+        exit={{ y: '-100%' }} transition={{ duration: reduced ? 0 : 0.58, ease: [0.76, 0, 0.24, 1] }}>
+        <div className="folio-loader-content" aria-hidden="true">
+          <span className="folio-mask"><span className="folio-loader-mark">YB<span>.</span></span></span>
+          <span className="folio-loader-line" />
+          <span className="folio-meta">Yunseong Bae</span>
+        </div>
+      </motion.div>}
+    </AnimatePresence>
+    <div className="editorial-site" inert={!introFinished} data-reveal={!intro}>
+      <a className="skip" href="#main">{ko ? '본문으로 이동' : 'Skip to content'}</a>
+      <header className="folio-header">
+        <div className="folio-frame folio-header-inner">
+          <a className="folio-brand" href="#/" onClick={follow} aria-label={ko ? '배윤성 포트폴리오 홈' : 'Yunseong Bae home'}>
+            <span aria-hidden="true">YB</span> Yunseong Bae
+          </a>
+          <nav id="folio-nav" className="folio-nav" data-open={menu} aria-label={ko ? '주요 탐색' : 'Main navigation'}>
+            {navItems.map(item => <a key={item.value} href={item.value} onClick={follow}
+              aria-current={selectedNav === item.value ? (isBlog ? 'page' : 'location') : undefined}>
+              {item.label}
+              {selectedNav === item.value && <motion.span aria-hidden="true" className="folio-nav-indicator"
+                layoutId="active-folio-nav" transition={{ duration: reduced ? 0 : 0.26, ease: 'easeOut' }} />}
+            </a>)}
+          </nav>
+          <div className="folio-header-actions">
+            <div className="folio-languages" aria-label={ko ? '표시 언어' : 'Language'}>
+              <button type="button" lang="ko" onClick={() => setLang('ko')} aria-pressed={ko}>KR</button>
+              <button type="button" lang="en" onClick={() => setLang('en')} aria-pressed={!ko}>EN</button>
             </div>
-            <div className="about-copy">
-              <p className="lead">{ko ? <>모델을 이해하고,<br/><strong>더 효율적인 AI</strong>를 만듭니다.</> : <>Understanding models.<br/><strong>Building efficient AI.</strong></>}</p>
-              <p>{ko ? '경북소프트웨어마이스터고등학교 인공지능소프트웨어 개발과에서 AI와 소프트웨어 개발을 배우고 있습니다.' : 'I study AI Software Development at Gyeongbuk Software Meister High School.'}</p>
-              <p>{ko ? 'LLM 모델링과 최적화, 데이터 처리와 API 활용에 관심이 있습니다. 논문을 읽으며 원리를 정리하고, 프로젝트에 적용하는 과정을 기록합니다.' : 'My interests include LLM modeling, optimization, data processing and APIs. I document the path from reading a paper to applying an idea.'}</p>
-            </div>
+            <button type="button" className="folio-menu-button" aria-controls="folio-nav" aria-expanded={menu}
+              aria-label={ko ? '메뉴' : 'Menu'} onClick={() => setMenu(!menu)}>
+              {menu ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
         </div>
-      </motion.section>
-      <section id="projects" className="section project-section"><div className="container"><div className="section-label"><span>02 / SELECTED WORK</span><span>03 PROJECTS</span></div><h2>{ko ? '문제에서 시작한 프로젝트' : 'Ideas, put into practice.'}</h2><ProjectGallery projects={projects} lang={lang} reduced={!!reduced}/></div></section>
-      <section id="reading" className="section reading-section"><div className="container"><div className="section-label"><span>03 / READING NOTES</span><span>{reviews.length.toString().padStart(2,'0')} NOTES</span></div><div className="section-title"><h2>{ko ? '읽고, 질문하고, 기록합니다.' : 'Notes from the reading desk.'}</h2><a href="#/reviews">{ko ? '전체 기록' : 'All notes'}<ArrowUpRight size={18}/></a></div><div>{reviews.slice(0,3).map(reviewLink)}</div><a className="archive-link" href="https://iris112-sung.github.io/" target="_blank" rel="noopener noreferrer">Study Archive · GitHub Pages<ArrowUpRight size={16}/></a></div></section>
-      <section id="contact" className="section contact"><div className="container"><p className="eyebrow">04 / GET IN TOUCH</p><h2>{ko ? '다음 아이디어를 함께.' : 'Start a conversation.'}</h2><p>{ko ? 'AI와 소프트웨어에 관한 이야기, 프로젝트와 협업을 기다립니다.' : 'Open to conversations about AI, software and collaboration.'}</p><div className="contact-channels"><a className="mail" href="mailto:mineiris@naver.com"><Mail size={19}/><span><small>EMAIL</small>mineiris@naver.com</span><ArrowUpRight/></a><a className="contact-linkedin" href="https://www.linkedin.com/in/yunseong-bae-9a964b35b/" target="_blank" rel="noopener noreferrer"><Linkedin size={19}/><span><small>LINKEDIN</small>Yunseong Bae</span><ArrowUpRight size={19}/></a></div></div></section>
-    </>}
-    </motion.main><footer className="container"><span>© 2026 Yunseong Bae</span><a href="https://github.com/iris112-sung" target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight size={14}/></a></footer>
+      </header>
+      <main id="main" tabIndex={-1}>
+        {isBlog ? <div className="archive folio-archive folio-frame">
+          <a className="back" href={article ? '#/reviews' : '#/'} onClick={follow}>
+            <ArrowLeft size={17} /> {article ? (ko ? '전체 논문 기록' : 'All reading notes') : (ko ? '포트폴리오' : 'Portfolio')}
+          </a>
+          {article ? <>
+            <div className="article-heading">
+              <time className="folio-meta" dateTime={article.date}>{article.date}</time>
+              <h1>{article.title}</h1>
+              {article.draft && <p className="draft-notice">
+                {ko ? '작성 중인 학습 노트입니다. 현재까지 작성한 내용을 기록합니다.' : 'This reading note is a work in progress.'}
+              </p>}
+            </div>
+            <article className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
+              components={{ img: ({ src, alt }) => <img src={src?.startsWith('/assets/') ? `.${src}` : src} alt={alt || article.title} loading="lazy" /> }}>
+              {article.body}
+            </Markdown></article>
+          </> : <>
+            <h1>Reading notes<span>.</span></h1>
+            <p className="lead">{ko ? '논문을 읽고, 구조를 이해하고, 나의 언어로 남기는 기록.' : 'Reading papers. Understanding systems. Thinking in my own words.'}</p>
+            <label className="search">
+              <Search size={19} aria-hidden="true" />
+              <input value={query} onChange={event => setQuery(event.target.value)}
+                placeholder={ko ? '제목이나 내용으로 검색' : 'Search titles or notes'} aria-label={ko ? '논문 검색' : 'Search papers'} />
+            </label>
+            <p className="result-count folio-meta" aria-live="polite">{visibleReviews.length} {ko ? '편' : 'notes'}</p>
+            <div className="folio-notes-list">{visibleReviews.map(reviewLink)}</div>
+            {!visibleReviews.length && <p>{ko ? '검색 결과가 없습니다.' : 'No matching notes.'}</p>}
+          </>}
+        </div> : <EditorialHome lang={lang} reduced={reduced} navigate={follow}
+          reviewLinks={reviews.slice(0, 3).map(reviewLink)} reviewCount={reviews.length} />}
+      </main>
+      <footer className="folio-footer">
+        <div className="folio-frame">
+          <span>© 2026 Yunseong Bae</span>
+          <a href="#/" onClick={follow}>{ko ? '맨 위로' : 'Back to top'} <ArrowUpRight size={15} /></a>
+        </div>
+      </footer>
     </div>
   </>;
 }

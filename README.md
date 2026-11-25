@@ -8,8 +8,7 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. Production build: `npm run build`.
-UI verification (requires Google Chrome): `node scripts/check-ui.mjs`.
-Intro and carousel verification: `node scripts/check-experience.mjs`.
+Editorial homepage, navigation, and archive verification (requires Google Chrome): `node scripts/check-navigation.mjs`.
 Project case-study verification: `node scripts/check-project-pages.mjs`.
 Set `TEST_URL` to use a different local or deployed base URL.
 
@@ -18,10 +17,10 @@ and `#/projects/speaki`. Each page includes a service-flow study, development
 notes, labeled troubleshooting, benchmark sources and next validation steps.
 Section URLs such as `#/projects/speaki/troubleshooting` support direct loading.
 
-The current experience uses the official React Bits LatticeLoader and
-FlexCarousel components, with a Three.js centerpiece and scroll-linked motion.
-Earlier React Bits components are retained in the source directory.
-Source revision and license are recorded in `src/components/react-bits/NOTICE.md`.
+The homepage uses Motion for its opening sequence and heading reveals. The
+project list exposes a shared preview on desktop and inline covers on smaller
+screens. The earlier graphics components and their verification scripts remain
+in the source tree for reference, with licenses in `src/components/react-bits/`.
 
 ## Deployment
 
