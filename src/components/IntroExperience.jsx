@@ -1,31 +1,49 @@
-import { lazy, Suspense, useRef } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
-const BlackHoleScene = lazy(() => import('./BlackHoleScene'));
-const AeroShards = lazy(() => import('./react-bits/AeroShards'));
+import { useRef, useState } from 'react';
+import { motion, transform, useScroll, useTransform } from 'motion/react';
 
-export default function IntroExperience({ lang, reduced, onReady }) {
+const artFade = transform([0.12, 0.46], [1, 0]);
+const artLift = transform([0.12, 0.46], [0, -32]);
+const firstReveal = transform([0.22, 0.54], ['105%', '0%']);
+const secondReveal = transform([0.30, 0.62], ['105%', '0%']);
+const titleFade = transform([0.22, 0.53], [0, 1]);
+const identityFade = transform([0.42, 0.67], [0, 1]);
+
+export default function IntroExperience({ lang, reduced }) {
   const ref = useRef(null);
+  const [imageReady, setImageReady] = useState(false);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const sculptureOpacity = useTransform(scrollYProgress, [0, 0.22, 0.58, 1], [1, 1, 0.13, 0]);
-  const sculptureScale = useTransform(scrollYProgress, [0, 0.5, 1], [1, 1.2, 0.75]);
-  const titleOpacity = useTransform(scrollYProgress, reduced ? [0, 0.2, 0.201, 1] : [0, 0.17, 0.42, 0.85, 1], reduced ? [0, 0, 1, 1] : [0, 0, 1, 1, 0.45]);
-  const titleY = useTransform(scrollYProgress, [0.17, 0.5, 1], [48, 0, -25]);
-  const titleScale = useTransform(scrollYProgress, [0.17, 0.5, 1], [0.94, 1, 1]);
-  const titleBlur = useTransform(scrollYProgress, [0.17, 0.42], [18, 0]);
-  const titleFilter = useTransform(titleBlur, value => `blur(${value}px)`);
+  // Derive every layer from the same sticky-stage progress.
+  const photoOpacity = useTransform(scrollYProgress, artFade);
+  const photoY = useTransform(scrollYProgress, artLift);
+  const firstLine = useTransform(scrollYProgress, firstReveal);
+  const secondLine = useTransform(scrollYProgress, secondReveal);
+  const titleOpacity = useTransform(scrollYProgress, titleFade);
+  const identityOpacity = useTransform(scrollYProgress, identityFade);
+  const stillPhoto = useTransform(scrollYProgress, value => Number(value < 0.32));
+  const stillTitle = useTransform(scrollYProgress, value => Number(value >= 0.32));
   const ko = lang === 'ko';
+
   return <section ref={ref} className={`intro-experience${reduced ? ' is-reduced' : ''}`} aria-label={ko ? '배윤성 포트폴리오 인트로' : 'Yunseong Bae portfolio intro'}>
     <div className="intro-stage">
-      <motion.div className="intro-art" style={reduced ? {} : { opacity: sculptureOpacity, scale: sculptureScale }}>
-        <Suspense fallback={null}><BlackHoleScene reduced={reduced} onReady={onReady}/></Suspense>
+      <motion.div className="intro-shot" style={reduced ? { opacity: stillPhoto } : { opacity: photoOpacity, y: photoY }}>
+        <div className="intro-shot-frame" data-ready={imageReady}>
+          <img src="./assets/projects/speaki-screen.webp" width="1440" height="810" fetchPriority="high"
+            alt={ko ? 'Speaki의 실제 음성 주문 키오스크 화면' : 'Actual ordering interface from the Speaki voice kiosk'}
+            onLoad={() => setImageReady(true)} />
+        </div>
       </motion.div>
-      <motion.div className="intro-shards-surround" style={reduced ? {} : { opacity: sculptureOpacity }}>
-        <Suspense fallback={null}><AeroShards backgroundColor="#f7f8f6" shardColor="#708578" accentColor="#ac94c8" placement="full" flow="ribbon" material="chrome" detail="bold" scale={1.3} density={0.8} shardSize={1.5} speed={0.55} bloom={0.15} grain={0} chromaticAberration={0.001} paused={reduced}/></Suspense>
-      </motion.div>
-      <motion.div className="intro-statement" style={reduced ? { opacity: titleOpacity } : { opacity: titleOpacity, y: titleY, scale: titleScale, filter: titleFilter }}>
-        <p className="eyebrow">FROM UNDERSTANDING TO BUILDING</p>
-        <h1>{ko ? <><span className="intro-glass-line">더 깊이 이해하고,</span><span className="intro-glass-line intro-glass-line--accent">더 빠르게 구현합니다.</span></> : <><span className="intro-glass-line">Understand deeper.</span><span className="intro-glass-line intro-glass-line--accent">Build faster.</span></>}</h1>
-        <p className="intro-identity">{ko ? '배윤성' : 'Yunseong Bae'}<span>AI ENGINEER</span></p>
+      <motion.div className="intro-statement" style={{ opacity: reduced ? stillTitle : titleOpacity }}>
+        <h1>
+          <span className="intro-title-mask"><motion.span className="intro-glass-line" style={{ y: reduced ? 0 : firstLine }}>
+            {ko ? '더 깊이 이해하고,' : 'Understand deeper.'}
+          </motion.span></span>
+          <span className="intro-title-mask"><motion.span className="intro-glass-line intro-glass-line--accent" style={{ y: reduced ? 0 : secondLine }}>
+            {ko ? '더 빠르게 구현합니다.' : 'Build faster.'}
+          </motion.span></span>
+        </h1>
+        <motion.p className="intro-identity" style={{ opacity: reduced ? 1 : identityOpacity }}>
+          {ko ? '배윤성' : 'Yunseong Bae'}<span>AI ENGINEER</span>
+        </motion.p>
       </motion.div>
     </div>
   </section>;
