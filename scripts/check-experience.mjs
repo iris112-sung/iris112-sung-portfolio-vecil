@@ -14,15 +14,33 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await page.setViewportSize({width,height});
  await page.goto(url);
  await page.locator('.page-loader').waitFor({state:'detached',timeout:15000});
- const brand=page.locator('.intro-brand-word');
- await expect(brand).toHaveText('Speaki');
+ const marks=page.locator('.intro-brand-mark');
+ const brand=marks.first().locator('.intro-brand-word');
+ await expect(marks).toHaveText(['Speaki','Run a B','Reply']);
  await expect(brand).toHaveCSS('animation-name','speaki-open');
  await expect(page.locator('.intro-stage')).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(page.locator('.intro-stage img')).toHaveCount(0);
  await expect(page.locator('.intro-statement')).toHaveCSS('opacity','0');
  await expect.poll(()=>brand.evaluate(el=>el.getAnimations().every(animation=>animation.playState==='finished'))).toBe(true);
- assert(await colors(await brand.screenshot())>40,'Blank wordmark');
- assert(await brand.evaluate(el=>el.getBoundingClientRect().right <= innerWidth),'Wordmark is clipped');
+ const seek=ms=>marks.evaluateAll((elements,time)=>elements.forEach(element=>{
+   const animation=element.getAnimations()[0];
+   animation.pause();
+   animation.currentTime=time;
+ }),ms);
+ for(const [index,time] of [760,1450,2550].entries()){
+   await seek(time);
+   await expect.poll(()=>marks.evaluateAll(elements=>elements.map(el=>Number(getComputedStyle(el).opacity))))
+     .toEqual([0,1,2].map(i=>Number(i===index)));
+   const word=marks.nth(index).locator('.intro-brand-word');
+   assert(await colors(await word.screenshot())>8,`Blank wordmark: ${await word.textContent()}`);
+   assert(await word.evaluate(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth),'Wordmark is clipped');
+   await page.screenshot({path:`test-results/experience-logo-${index}-${width}.png`});
+ }
+ await seek(1060);
+ await expect.poll(()=>marks.evaluateAll(elements=>elements.slice(0,2).every(el=>{
+   const opacity=Number(getComputedStyle(el).opacity);
+   return opacity>0 && opacity<1;
+ }))).toBe(true);
  await expect(page.locator('header')).toHaveCSS('opacity','0');
  await expect(page.locator('header')).toHaveAttribute('inert','');
  await page.evaluate(()=>window.scrollTo({top:innerHeight*0.3,behavior:'instant'}));
@@ -80,7 +98,7 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await page.keyboard.press('ArrowLeft');
  await expect(page.locator('#project-panel h3')).toHaveText('댓글의 의미를 지키는 AI');
  const replyPromise=page.waitForEvent('popup');
- await page.locator('.project-detail-button').click();
+ await page.getByRole('link',{name:'Reply 자세히 보기 (새 탭)',exact:true}).press('Enter');
  const reply=await replyPromise;
  await expect(reply.locator('.case-hero h1')).toHaveText('Reply.');
  await reply.close();
@@ -89,13 +107,16 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await expect(page.locator('#project-panel h3')).toHaveText('A more thoughtful comment section');
  await page.getByRole('button',{name:'KR',exact:true}).click();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- console.log(`PASS ${width}: wordmark, staggered reveal, original capture, carousel, tabs, keyboard, project pages, languages`);
+ console.log(`PASS ${width}: three wordmarks and crossfade, staggered reveal, original capture, carousel, tabs, keyboard, project pages, languages`);
 }
 await page.emulateMedia({reducedMotion:'reduce'});
 await page.goto(url);
 await page.locator('.page-loader').waitFor({state:'detached'});
 await expect(page.locator('.intro-experience')).toHaveClass(/is-reduced/);
-await expect(page.locator('.intro-brand-word')).toHaveCSS('animation-name','none');
+for(const mark of await page.locator('.intro-brand-mark').all()){
+ await expect(mark).toHaveCSS('animation-name','none');
+ await expect(mark).toHaveCSS('opacity','1');
+}
 await expect(page.locator('.intro-statement h1')).toBeVisible();
 await page.goto(`${url}#/reviews`);
 await expect(page.locator('header')).toHaveCSS('opacity','1');

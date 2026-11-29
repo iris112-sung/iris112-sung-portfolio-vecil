@@ -1,5 +1,8 @@
 import { useRef } from 'react';
 import { motion, transform, useScroll, useTransform } from 'motion/react';
+import { projects } from '../projects';
+
+const openingProjects = ['speaki', 'run-a-b', 'reply'].map(slug => projects.find(project => project.slug === slug));
 
 const brandFade = transform([0.08, 0.28], [1, 0]);
 const brandLift = transform([0.08, 0.28], [0, -68]);
@@ -25,9 +28,12 @@ export default function IntroExperience({ lang, reduced }) {
   return <section ref={ref} className={`intro-experience${reduced ? ' is-reduced' : ''}`} aria-label={ko ? '배윤성 포트폴리오 인트로' : 'Yunseong Bae portfolio intro'}>
     <div className="intro-stage">
       <motion.div className="intro-brand" style={reduced ? { opacity: stillBrand } : { opacity: brandOpacity, y: brandY }}>
-        <span className="intro-brand-mask" role="img" aria-label="Speaki">
-          <span className="intro-brand-word" aria-hidden="true">Speaki</span>
-        </span>
+        <div className="intro-brand-sequence" role="img" aria-label={openingProjects.map(project => project.name).join(', ')}>
+          {openingProjects.map(project => <span key={project.slug}
+            className={`intro-brand-mark intro-brand-mark--${project.slug}`} aria-hidden="true">
+            <span className="intro-brand-mask"><span className="intro-brand-word">{project.name}</span></span>
+          </span>)}
+        </div>
       </motion.div>
       <motion.div className="intro-statement" style={{ opacity: reduced ? stillTitle : titleOpacity }}>
         <h1>
