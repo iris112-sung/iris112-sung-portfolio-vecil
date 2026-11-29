@@ -14,11 +14,15 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await page.setViewportSize({width,height});
  await page.goto(url);
  await page.locator('.page-loader').waitFor({state:'detached',timeout:15000});
- await expect(page.locator('.intro-shot-frame')).toHaveAttribute('data-ready','true');
+ const brand=page.locator('.intro-brand-word');
+ await expect(brand).toHaveText('Speaki');
+ await expect(brand).toHaveCSS('animation-name','speaki-open');
+ await expect(page.locator('.intro-stage')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(page.locator('.intro-stage img')).toHaveCount(0);
  await expect(page.locator('.intro-statement')).toHaveCSS('opacity','0');
- const introShot=page.locator('.intro-shot-frame img');
- assert.equal(await introShot.evaluate(img=>img.naturalWidth),1440,'Missing real project capture');
- assert(await colors(await introShot.screenshot())>40,'Blank project capture');
+ await expect.poll(()=>brand.evaluate(el=>el.getAnimations().every(animation=>animation.playState==='finished'))).toBe(true);
+ assert(await colors(await brand.screenshot())>40,'Blank wordmark');
+ assert(await brand.evaluate(el=>el.getBoundingClientRect().right <= innerWidth),'Wordmark is clipped');
  await expect(page.locator('header')).toHaveCSS('opacity','0');
  await expect(page.locator('header')).toHaveAttribute('inert','');
  await page.evaluate(()=>window.scrollTo({top:innerHeight*0.3,behavior:'instant'}));
@@ -52,7 +56,7 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await expect(page.locator('.intro-statement')).toHaveCSS('opacity','1',{timeout:5000});
  await expect(page.locator('.intro-statement h1')).toContainText('더 깊이 이해하고,');
  await expect(page.locator('.intro-statement h1')).toContainText('더 빠르게 구현합니다.');
- await expect(page.locator('.intro-shot')).toHaveCSS('opacity','0');
+ await expect(page.locator('.intro-brand')).toHaveCSS('opacity','0');
  await expect(page.locator('#contact .contact-linkedin')).toHaveAttribute('href','https://www.linkedin.com/in/yunseong-bae-9a964b35b/');
  await page.screenshot({path:`test-results/experience-statement-${width}.png`});
  await page.locator('#projects').scrollIntoViewIfNeeded();
@@ -68,6 +72,9 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await expect(speaki.locator('.case-hero h1')).toHaveText('Speaki.');
  await expect(speaki.locator('#case-build')).toContainText('Whisper 비교 실험');
  await expect(speaki.locator('.case-facts')).toContainText('2026.08');
+ const capture=speaki.getByRole('link',{name:'실제 작업 화면'});
+ await expect(capture).toHaveAttribute('href','./assets/projects/speaki-screen.webp');
+ assert((await page.request.get(new URL(await capture.getAttribute('href'), speaki.url()).href)).ok(),'Missing project capture');
  await speaki.close();
  await page.locator('.flex-carousel').focus();
  await page.keyboard.press('ArrowLeft');
@@ -82,13 +89,13 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await expect(page.locator('#project-panel h3')).toHaveText('A more thoughtful comment section');
  await page.getByRole('button',{name:'KR',exact:true}).click();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- console.log(`PASS ${width}: project capture, staggered reveal, carousel, tabs, keyboard, project pages, languages`);
+ console.log(`PASS ${width}: wordmark, staggered reveal, original capture, carousel, tabs, keyboard, project pages, languages`);
 }
 await page.emulateMedia({reducedMotion:'reduce'});
 await page.goto(url);
 await page.locator('.page-loader').waitFor({state:'detached'});
 await expect(page.locator('.intro-experience')).toHaveClass(/is-reduced/);
-await expect(page.locator('.intro-shot-frame')).toHaveCSS('animation-name','none');
+await expect(page.locator('.intro-brand-word')).toHaveCSS('animation-name','none');
 await expect(page.locator('.intro-statement h1')).toBeVisible();
 await page.goto(`${url}#/reviews`);
 await expect(page.locator('header')).toHaveCSS('opacity','1');

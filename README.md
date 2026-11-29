@@ -18,10 +18,10 @@ and `#/projects/speaki`. Each page includes a service-flow study, development
 notes, labeled troubleshooting, benchmark sources and next validation steps.
 Section URLs such as `#/projects/speaki/troubleshooting` support direct loading.
 
-The opening uses a capture of the original Speaki kiosk at revision
-`cd30be1`, followed by a scroll-linked headline reveal. The project gallery
-uses React Bits FlexCarousel. Earlier visual components are retained in the
-source directory.
+The opening uses a Speaki wordmark followed by a scroll-linked headline
+reveal. The Speaki and Run a B case studies link to original project captures.
+The gallery uses React Bits FlexCarousel. Earlier visual components are
+retained in the source directory.
 Source revision and license are recorded in `src/components/react-bits/NOTICE.md`.
 
 ## Deployment

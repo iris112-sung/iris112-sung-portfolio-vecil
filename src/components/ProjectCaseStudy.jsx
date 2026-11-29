@@ -10,6 +10,7 @@ const sections = [
   ['build', '개발 기록', 'Development'], ['troubleshooting', '트러블슈팅', 'Troubleshooting'],
   ['benchmark', '벤치마킹', 'Benchmarking'], ['learnings', '배운 점', 'Learnings']
 ];
+const captureSlugs = new Set(['run-a-b', 'speaki']);
 
 function FlowExample({ project, study, lang }) {
   const [step, setStep] = useState(0);
@@ -42,6 +43,10 @@ function FlowExample({ project, study, lang }) {
         </motion.div>
       </div>
       <div className="case-demo-controls"><div role="tablist" aria-label={ko ? '서비스 흐름 단계' : 'Service flow steps'}>{study.flow.map((item, i) => <button key={i} id={`demo-tab-${project.slug}-${i}`} role="tab" aria-controls={`demo-panel-${project.slug}`} aria-selected={step === i} tabIndex={step === i ? 0 : -1} onClick={() => setStep(i)} onKeyDown={event => { const next = event.key === 'ArrowRight' ? (i + 1) % 3 : event.key === 'ArrowLeft' ? (i + 2) % 3 : null; if (next !== null) { event.preventDefault(); setStep(next); event.currentTarget.parentElement.children[next].focus(); } }}><span>{String(i + 1).padStart(2,'0')}</span>{item.title[lang]}</button>)}</div><button className="case-icon-button" onClick={() => setStep((step + 1) % 3)} aria-label={ko ? '다음 단계' : 'Next step'} title={ko ? '다음 단계' : 'Next step'}><ArrowRight size={20}/></button></div>
+      {captureSlugs.has(project.slug) && <a className="case-capture-link" href={`./assets/projects/${project.slug}-screen.webp`}
+        target="_blank" rel="noopener noreferrer">
+        {ko ? '실제 작업 화면' : 'Original project screen'}<ArrowUpRight size={14} aria-hidden="true" />
+      </a>}
     </div>
   </figure>;
 }
