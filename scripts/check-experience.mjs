@@ -27,28 +27,28 @@ for(const [width,height] of [[1440,900],[390,844]]) {
    }
  }),ms);
  const opacities=()=>marks.evaluateAll(elements=>elements.map(el=>Number(getComputedStyle(el).opacity)));
- for(const [index,start] of [0,1500,3000].entries()){
+ for(const [index,start] of [0,1900,3800].entries()){
    const mark=marks.nth(index);
    const word=mark.locator('.intro-brand-word');
    await expect(word).toHaveCSS('animation-name','brand-open');
    await seek(start+180);
    await expect(word).toHaveCSS('clip-path',/^inset\([1-9]/);
    await expect.poll(()=>mark.locator('.intro-brand-mask').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('brand-rule');
-   await seek(start+900);
+   await seek(start+1750);
    await expect.poll(opacities).toEqual([0,1,2].map(i=>Number(i===index)));
    assert(await colors(await word.screenshot())>8,`Blank wordmark: ${await word.textContent()}`);
    assert(await word.evaluate(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth),'Wordmark is clipped');
    await page.screenshot({path:`test-results/experience-logo-${index}-${width}.png`});
  }
  const isFading=opacity=>opacity>0 && opacity<1;
- await seek(1680);
+ await seek(2080);
  await expect.poll(async()=>(await opacities()).slice(0,2).every(isFading)).toBe(true);
- await seek(4680);
+ await seek(5880);
  await expect.poll(async()=>{
    const [speaki,run,reply]=await opacities();
    return isFading(speaki) && run===0 && isFading(reply);
  }).toBe(true);
- await seek(5400);
+ await seek(6600);
  await expect.poll(opacities).toEqual([1,0,0]);
  await expect(page.locator('header')).toHaveCSS('opacity','0');
  await expect(page.locator('header')).toHaveAttribute('inert','');

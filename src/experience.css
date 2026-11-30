@@ -16,7 +16,7 @@
 .intro-experience { position: relative; height: 188svh; }
 .intro-stage { position: sticky; top: 0; height: 100svh; min-height: 300px; overflow: hidden; background: #fff; }
 .intro-brand { position: absolute; inset: 0; display: grid; place-items: center; padding-inline: 20px; pointer-events: none; }
-.intro-brand-sequence { display: grid; place-items: center; --brand-cycle: 4.5s; }
+.intro-brand-sequence { display: grid; place-items: center; --brand-cycle: 5.7s; }
 .intro-brand-mark {
   --brand-delay: 0s;
   --brand-rule: #ad5d7f;
@@ -25,8 +25,8 @@
   animation: brand-fade var(--brand-cycle) ease-in-out var(--brand-delay) infinite backwards;
   animation-play-state: var(--brand-playback, running);
 }
-.intro-brand-mark--run-a-b { --brand-delay: 1.5s; --brand-rule: #8965b1; color: #241631; }
-.intro-brand-mark--reply { --brand-delay: 3s; --brand-rule: #538678; color: #132d28; }
+.intro-brand-mark--run-a-b { --brand-delay: 1.9s; --brand-rule: #8965b1; color: #241631; }
+.intro-brand-mark--reply { --brand-delay: 3.8s; --brand-rule: #538678; color: #132d28; }
 .intro-brand-mask {
   position: relative;
   display: block;
@@ -49,19 +49,19 @@
   animation: brand-open var(--brand-cycle) var(--brand-delay) infinite backwards;
   animation-play-state: var(--brand-playback, running);
 }
-/* Each mark starts one third of a cycle after the previous one. */
+/* 1.9s per mark, with a 360ms crossfade and a 700ms reveal. */
 @keyframes brand-fade {
-  0%, 41.333%, 100% { opacity: 0; }
-  8%, 33.333% { opacity: 1; }
+  0%, 39.649%, 100% { opacity: 0; }
+  6.316%, 33.333% { opacity: 1; }
 }
 @keyframes brand-open {
   0% { clip-path: inset(100% 0 0); transform: translateY(.24em); animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
-  15.5%, 100% { clip-path: inset(0% 0 0); transform: none; }
+  12.237%, 100% { clip-path: inset(0% 0 0); transform: none; }
 }
 @keyframes brand-rule {
   0% { clip-path: inset(0 100% 0 0); }
-  6% { clip-path: inset(0); }
-  15.5%, 100% { clip-path: inset(0 0 0 100%); }
+  4.737% { clip-path: inset(0); }
+  12.237%, 100% { clip-path: inset(0 0 0 100%); }
 }
 .intro-statement { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 24px; pointer-events: none; }
 .intro-statement h1 { font-size: 88px; line-height: 1.2; font-weight: 600; }
