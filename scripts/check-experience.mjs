@@ -17,6 +17,7 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  const marks=page.locator('.intro-brand-mark');
  const brand=marks.first().locator('.intro-brand-word');
  await expect(marks).toHaveText(['Speaki','Run a B','Reply']);
+ await expect(marks.first()).toHaveCSS('animation-iteration-count','infinite');
  await expect(brand).toHaveCSS('animation-name','speaki-open');
  await expect(page.locator('.intro-stage')).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(page.locator('.intro-stage img')).toHaveCount(0);
@@ -27,20 +28,25 @@ for(const [width,height] of [[1440,900],[390,844]]) {
    animation.pause();
    animation.currentTime=time;
  }),ms);
- for(const [index,time] of [760,1450,2550].entries()){
+ const opacities=()=>marks.evaluateAll(elements=>elements.map(el=>Number(getComputedStyle(el).opacity)));
+ for(const [index,time] of [900,1850,3100].entries()){
    await seek(time);
-   await expect.poll(()=>marks.evaluateAll(elements=>elements.map(el=>Number(getComputedStyle(el).opacity))))
-     .toEqual([0,1,2].map(i=>Number(i===index)));
+   await expect.poll(opacities).toEqual([0,1,2].map(i=>Number(i===index)));
    const word=marks.nth(index).locator('.intro-brand-word');
    assert(await colors(await word.screenshot())>8,`Blank wordmark: ${await word.textContent()}`);
    assert(await word.evaluate(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth),'Wordmark is clipped');
    await page.screenshot({path:`test-results/experience-logo-${index}-${width}.png`});
  }
- await seek(1060);
- await expect.poll(()=>marks.evaluateAll(elements=>elements.slice(0,2).every(el=>{
-   const opacity=Number(getComputedStyle(el).opacity);
-   return opacity>0 && opacity<1;
- }))).toBe(true);
+ const isFading=opacity=>opacity>0 && opacity<1;
+ await seek(1290);
+ await expect.poll(async()=>(await opacities()).slice(0,2).every(isFading)).toBe(true);
+ await seek(4275);
+ await expect.poll(async()=>{
+   const [speaki,run,reply]=await opacities();
+   return isFading(speaki) && run===0 && isFading(reply);
+ }).toBe(true);
+ await seek(5400);
+ await expect.poll(opacities).toEqual([1,0,0]);
  await expect(page.locator('header')).toHaveCSS('opacity','0');
  await expect(page.locator('header')).toHaveAttribute('inert','');
  await page.evaluate(()=>window.scrollTo({top:innerHeight*0.3,behavior:'instant'}));
@@ -63,6 +69,7 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  }
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await expect(page.locator('header')).toHaveCSS('opacity','0');
+ await expect(marks.first()).toHaveCSS('animation-play-state','running');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.screenshot({path:`test-results/experience-intro-${width}.png`});
  await page.evaluate(()=>window.scrollTo({top:innerHeight*0.29,behavior:'instant'}));
@@ -75,6 +82,7 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await expect(page.locator('.intro-statement h1')).toContainText('더 깊이 이해하고,');
  await expect(page.locator('.intro-statement h1')).toContainText('더 빠르게 구현합니다.');
  await expect(page.locator('.intro-brand')).toHaveCSS('opacity','0');
+ await expect(marks.first()).toHaveCSS('animation-play-state','paused');
  await expect(page.locator('#contact .contact-linkedin')).toHaveAttribute('href','https://www.linkedin.com/in/yunseong-bae-9a964b35b/');
  await page.screenshot({path:`test-results/experience-statement-${width}.png`});
  await page.locator('#projects').scrollIntoViewIfNeeded();

@@ -4,8 +4,9 @@ import { projects } from '../projects';
 
 const openingProjects = ['speaki', 'run-a-b', 'reply'].map(slug => projects.find(project => project.slug === slug));
 
-const brandFade = transform([0.08, 0.28], [1, 0]);
-const brandLift = transform([0.08, 0.28], [0, -68]);
+const brandExit = 0.28;
+const brandFade = transform([0.08, brandExit], [1, 0]);
+const brandLift = transform([0.08, brandExit], [0, -68]);
 const firstReveal = transform([0.20, 0.49], ['105%', '0%']);
 const secondReveal = transform([0.28, 0.57], ['105%', '0%']);
 const titleFade = transform([0.20, 0.38], [0, 1]);
@@ -17,17 +18,20 @@ export default function IntroExperience({ lang, reduced }) {
   // Derive every layer from the same sticky-stage progress.
   const brandOpacity = useTransform(scrollYProgress, brandFade);
   const brandY = useTransform(scrollYProgress, brandLift);
+  const brandPlayback = useTransform(scrollYProgress, value => value < brandExit ? 'running' : 'paused');
   const firstLine = useTransform(scrollYProgress, firstReveal);
   const secondLine = useTransform(scrollYProgress, secondReveal);
   const titleOpacity = useTransform(scrollYProgress, titleFade);
   const identityOpacity = useTransform(scrollYProgress, identityFade);
-  const stillBrand = useTransform(scrollYProgress, value => Number(value < 0.28));
-  const stillTitle = useTransform(scrollYProgress, value => Number(value >= 0.28));
+  const stillBrand = useTransform(scrollYProgress, value => Number(value < brandExit));
+  const stillTitle = useTransform(scrollYProgress, value => Number(value >= brandExit));
   const ko = lang === 'ko';
 
   return <section ref={ref} className={`intro-experience${reduced ? ' is-reduced' : ''}`} aria-label={ko ? '배윤성 포트폴리오 인트로' : 'Yunseong Bae portfolio intro'}>
     <div className="intro-stage">
-      <motion.div className="intro-brand" style={reduced ? { opacity: stillBrand } : { opacity: brandOpacity, y: brandY }}>
+      <motion.div className="intro-brand" style={reduced ? { opacity: stillBrand } : {
+        opacity: brandOpacity, y: brandY, '--brand-playback': brandPlayback
+      }}>
         <div className="intro-brand-sequence" role="img" aria-label={openingProjects.map(project => project.name).join(', ')}>
           {openingProjects.map(project => <span key={project.slug}
             className={`intro-brand-mark intro-brand-mark--${project.slug}`} aria-hidden="true">

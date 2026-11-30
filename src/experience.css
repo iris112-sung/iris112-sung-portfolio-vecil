@@ -20,9 +20,10 @@
 .intro-brand-mark {
   grid-area: 1 / 1;
   color: #361c2c;
-  animation-duration: 3.2s;
+  animation-duration: 4.5s;
   animation-timing-function: ease-in-out;
-  animation-fill-mode: both;
+  animation-iteration-count: infinite;
+  animation-play-state: var(--brand-playback, running);
 }
 .intro-brand-mark--speaki { animation-name: speaki-fade; }
 .intro-brand-mark--run-a-b { color: #241631; animation-name: run-a-b-fade; }
@@ -55,17 +56,16 @@
   100% { clip-path: inset(0 0 0 100%); }
 }
 @keyframes speaki-fade {
-  0%, 28% { opacity: 1; }
-  39%, 100% { opacity: 0; }
+  0%, 24%, 100% { opacity: 1; }
+  33%, 90% { opacity: 0; }
 }
 @keyframes run-a-b-fade {
-  0%, 28% { opacity: 0; }
-  39%, 62% { opacity: 1; }
-  73%, 100% { opacity: 0; }
+  0%, 24%, 66%, 100% { opacity: 0; }
+  33%, 57% { opacity: 1; }
 }
 @keyframes reply-fade {
-  0%, 62% { opacity: 0; }
-  73%, 100% { opacity: 1; }
+  0%, 57%, 100% { opacity: 0; }
+  66%, 90% { opacity: 1; }
 }
 .intro-statement { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 24px; pointer-events: none; }
 .intro-statement h1 { font-size: 88px; line-height: 1.2; font-weight: 600; }

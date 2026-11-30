@@ -18,7 +18,7 @@ and `#/projects/speaki`. Each page includes a service-flow study, development
 notes, labeled troubleshooting, benchmark sources and next validation steps.
 Section URLs such as `#/projects/speaki/troubleshooting` support direct loading.
 
-The opening crossfades the Speaki, Run a B, and Reply wordmarks before a
+The opening loops through the Speaki, Run a B, and Reply wordmarks before a
 scroll-linked headline reveal. Speaki and Run a B link to original project captures.
 The gallery uses React Bits FlexCarousel. Earlier visual components are
 retained in the source directory.
