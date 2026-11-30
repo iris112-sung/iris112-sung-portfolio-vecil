@@ -15,32 +15,35 @@ for(const [width,height] of [[1440,900],[390,844]]) {
  await page.goto(url);
  await page.locator('.page-loader').waitFor({state:'detached',timeout:15000});
  const marks=page.locator('.intro-brand-mark');
- const brand=marks.first().locator('.intro-brand-word');
  await expect(marks).toHaveText(['Speaki','Run a B','Reply']);
  await expect(marks.first()).toHaveCSS('animation-iteration-count','infinite');
- await expect(brand).toHaveCSS('animation-name','speaki-open');
  await expect(page.locator('.intro-stage')).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(page.locator('.intro-stage img')).toHaveCount(0);
  await expect(page.locator('.intro-statement')).toHaveCSS('opacity','0');
- await expect.poll(()=>brand.evaluate(el=>el.getAnimations().every(animation=>animation.playState==='finished'))).toBe(true);
  const seek=ms=>marks.evaluateAll((elements,time)=>elements.forEach(element=>{
-   const animation=element.getAnimations()[0];
-   animation.pause();
-   animation.currentTime=time;
+   for(const animation of element.getAnimations({subtree:true})){
+     animation.pause();
+     animation.currentTime=time;
+   }
  }),ms);
  const opacities=()=>marks.evaluateAll(elements=>elements.map(el=>Number(getComputedStyle(el).opacity)));
- for(const [index,time] of [900,1850,3100].entries()){
-   await seek(time);
+ for(const [index,start] of [0,1500,3000].entries()){
+   const mark=marks.nth(index);
+   const word=mark.locator('.intro-brand-word');
+   await expect(word).toHaveCSS('animation-name','brand-open');
+   await seek(start+180);
+   await expect(word).toHaveCSS('clip-path',/^inset\([1-9]/);
+   await expect.poll(()=>mark.locator('.intro-brand-mask').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('brand-rule');
+   await seek(start+900);
    await expect.poll(opacities).toEqual([0,1,2].map(i=>Number(i===index)));
-   const word=marks.nth(index).locator('.intro-brand-word');
    assert(await colors(await word.screenshot())>8,`Blank wordmark: ${await word.textContent()}`);
    assert(await word.evaluate(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth),'Wordmark is clipped');
    await page.screenshot({path:`test-results/experience-logo-${index}-${width}.png`});
  }
  const isFading=opacity=>opacity>0 && opacity<1;
- await seek(1290);
+ await seek(1680);
  await expect.poll(async()=>(await opacities()).slice(0,2).every(isFading)).toBe(true);
- await seek(4275);
+ await seek(4680);
  await expect.poll(async()=>{
    const [speaki,run,reply]=await opacities();
    return isFading(speaki) && run===0 && isFading(reply);

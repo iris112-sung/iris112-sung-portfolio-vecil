@@ -16,18 +16,17 @@
 .intro-experience { position: relative; height: 188svh; }
 .intro-stage { position: sticky; top: 0; height: 100svh; min-height: 300px; overflow: hidden; background: #fff; }
 .intro-brand { position: absolute; inset: 0; display: grid; place-items: center; padding-inline: 20px; pointer-events: none; }
-.intro-brand-sequence { display: grid; place-items: center; }
+.intro-brand-sequence { display: grid; place-items: center; --brand-cycle: 4.5s; }
 .intro-brand-mark {
+  --brand-delay: 0s;
+  --brand-rule: #ad5d7f;
   grid-area: 1 / 1;
   color: #361c2c;
-  animation-duration: 4.5s;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
+  animation: brand-fade var(--brand-cycle) ease-in-out var(--brand-delay) infinite backwards;
   animation-play-state: var(--brand-playback, running);
 }
-.intro-brand-mark--speaki { animation-name: speaki-fade; }
-.intro-brand-mark--run-a-b { color: #241631; animation-name: run-a-b-fade; }
-.intro-brand-mark--reply { color: #132d28; animation-name: reply-fade; }
+.intro-brand-mark--run-a-b { --brand-delay: 1.5s; --brand-rule: #8965b1; color: #241631; }
+.intro-brand-mark--reply { --brand-delay: 3s; --brand-rule: #538678; color: #132d28; }
 .intro-brand-mask {
   position: relative;
   display: block;
@@ -36,36 +35,33 @@
   font: 800 172px/1.22 var(--font-emphasis);
   white-space: nowrap;
 }
-.intro-brand-mark--speaki .intro-brand-mask::after {
+.intro-brand-mask::after {
   content: '';
   position: absolute;
   inset: auto 0 .14em;
   height: 1px;
-  background: #ad5d7f;
-  animation: speaki-rule .7s cubic-bezier(.22, 1, .36, 1) both;
+  background: var(--brand-rule);
+  animation: brand-rule var(--brand-cycle) ease var(--brand-delay) infinite backwards;
+  animation-play-state: var(--brand-playback, running);
 }
-.intro-brand-word { display: block; }
-.intro-brand-mark--speaki .intro-brand-word { animation: speaki-open .66s cubic-bezier(.22, 1, .36, 1) .04s both; }
-@keyframes speaki-open {
-  from { clip-path: inset(100% 0 0); transform: translateY(.24em); }
-  to { clip-path: inset(0); transform: none; }
+.intro-brand-word {
+  display: block;
+  animation: brand-open var(--brand-cycle) var(--brand-delay) infinite backwards;
+  animation-play-state: var(--brand-playback, running);
 }
-@keyframes speaki-rule {
+/* Each mark starts one third of a cycle after the previous one. */
+@keyframes brand-fade {
+  0%, 41.333%, 100% { opacity: 0; }
+  8%, 33.333% { opacity: 1; }
+}
+@keyframes brand-open {
+  0% { clip-path: inset(100% 0 0); transform: translateY(.24em); animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  15.5%, 100% { clip-path: inset(0% 0 0); transform: none; }
+}
+@keyframes brand-rule {
   0% { clip-path: inset(0 100% 0 0); }
-  38% { clip-path: inset(0); }
-  100% { clip-path: inset(0 0 0 100%); }
-}
-@keyframes speaki-fade {
-  0%, 24%, 100% { opacity: 1; }
-  33%, 90% { opacity: 0; }
-}
-@keyframes run-a-b-fade {
-  0%, 24%, 66%, 100% { opacity: 0; }
-  33%, 57% { opacity: 1; }
-}
-@keyframes reply-fade {
-  0%, 57%, 100% { opacity: 0; }
-  66%, 90% { opacity: 1; }
+  6% { clip-path: inset(0); }
+  15.5%, 100% { clip-path: inset(0 0 0 100%); }
 }
 .intro-statement { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 24px; pointer-events: none; }
 .intro-statement h1 { font-size: 88px; line-height: 1.2; font-weight: 600; }
@@ -161,7 +157,7 @@
   .intro-brand-sequence { gap: 10px; }
   .intro-brand-mark { grid-area: auto; animation: none; }
   .intro-brand-mask { font-size: 44px; }
-  .intro-brand-mark--speaki .intro-brand-word { animation: none; }
-  .intro-brand-mark--speaki .intro-brand-mask::after { display: none; }
+  .intro-brand-word { animation: none; }
+  .intro-brand-mask::after { display: none; }
 }
 @media(prefers-reduced-transparency:reduce) { .scroll-header, .scroll-header nav { background: none; } .floating-navigation::before, .scroll-header .rubber-segment { background: var(--page-bg); backdrop-filter: none; -webkit-backdrop-filter: none; } }
